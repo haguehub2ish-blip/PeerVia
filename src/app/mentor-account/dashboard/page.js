@@ -114,6 +114,7 @@ export default function MentorDashboard() {
   const [mentorProfile, setMentorProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notAuthorized, setNotAuthorized] = useState(false);
+  const [wrongAccountEmail, setWrongAccountEmail] = useState("");
   const [calendarVisible, setCalendarVisible] = useState(false);
   const [bio, setBio] = useState("");
   const [aboutMe, setAboutMe] = useState("");
@@ -236,7 +237,31 @@ export default function MentorDashboard() {
         }
       }
 
-      if (!currentUser || currentUser.user_metadata?.role !== "mentor") {
+      // The "mentor" label can be missing even for a real mentor. If this login is linked to a
+      // mentor profile, treat it as a mentor (the server checks the same link before any reply).
+      if (currentUser && currentUser.user_metadata?.role !== "mentor") {
+        const { data: ownProfile } = await supabase
+          .from("mentorss")
+          .select("id")
+          .eq("user_id", currentUser.id)
+          .limit(1);
+        if (ownProfile && ownProfile.length > 0) {
+          currentUser = {
+            ...currentUser,
+            user_metadata: { ...currentUser.user_metadata, role: "mentor" },
+          };
+        }
+      }
+
+      if (!currentUser) {
+        // Not logged in at all (for example opened from an email on a new device)
+        window.location.replace("/login");
+        return;
+      }
+
+      if (currentUser.user_metadata?.role !== "mentor") {
+        // Logged in, but with an account that isn't linked to a mentor profile
+        setWrongAccountEmail(currentUser.email || "");
         setNotAuthorized(true);
         setLoading(false);
         return;
@@ -531,7 +556,30 @@ export default function MentorDashboard() {
         <Navbar />
         <div className="max-w-md mx-auto px-6 py-16 text-center">
           <p className="text-ink font-medium">
-            This page is only available to approved mentors.
+            This account isn&apos;t linked to a PeerVia mentor profile.
+          </p>
+          {wrongAccountEmail && (
+            <p className="text-muted text-sm mt-3 leading-relaxed">
+              You&apos;re currently logged in as{" "}
+              <span className="text-ink font-medium">{wrongAccountEmail}</span>. If you&apos;re a mentor, log out and log
+              in again with the email your mentor invite was sent to.
+            </p>
+          )}
+          <button
+            onClick={async () => {
+              await supabase.auth.signOut();
+              window.location.href = "/login";
+            }}
+            className="mt-6 bg-ink text-white rounded-md px-5 py-2.5 text-sm font-medium hover:bg-ink/90 transition"
+          >
+            Log out and try another account
+          </button>
+          <p className="text-muted text-xs mt-5">
+            Still stuck? Email{" "}
+            <a href="mailto:info@peervia.org" className="underline">
+              info@peervia.org
+            </a>{" "}
+            and we&apos;ll sort it out.
           </p>
         </div>
       </div>
