@@ -71,6 +71,8 @@ function PhotoBlock({ src, alt = "", className = "", tint = 55, opacity = 100 })
       <img
         src={src}
         alt={alt}
+        loading="lazy"
+        decoding="async"
         className="w-full h-full object-cover grayscale contrast-[1.08]"
       />
       <div className="absolute inset-0 bg-primary mix-blend-multiply" style={{ opacity: tint / 100 }} />
