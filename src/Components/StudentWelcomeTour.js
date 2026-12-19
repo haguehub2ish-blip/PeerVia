@@ -157,6 +157,17 @@ function getSteps(firstName, isMinor) {
         "To see this tour again, press How PeerVia works at the top of this page.",
       ],
     },
+        {
+      title: "Get the PeerVia app",
+      body: [
+        "You can add PeerVia to your phone like a normal app, for free. You'll get notifications when a mentor answers or replies.",
+      ],
+      points: [
+        "iPhone: open peervia.org in Safari, tap Share, then Add to Home Screen.",
+        "Android: open peervia.org in Chrome, tap the ⋮ menu, then Install app.",
+        "Open PeerVia from your home screen and tap Turn on to get notifications.",
+      ],
+    },
     {
       title: "A few things to remember",
       body: [

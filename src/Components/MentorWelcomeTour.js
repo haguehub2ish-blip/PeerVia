@@ -65,6 +65,17 @@ function getSteps(firstName) {
         "The Ambassador Guide and the Privacy Policy explain the rules for mentoring on PeerVia. They take a few minutes to read and they keep everyone safe.",
       ],
     },
+        {
+      title: "Get the PeerVia app",
+      body: [
+        "Add PeerVia to your phone like an app, for free, so you never miss a student message or call request.",
+      ],
+      points: [
+        "iPhone: open peervia.org in Safari, tap Share, then Add to Home Screen.",
+        "Android: open peervia.org in Chrome, tap the ⋮ menu, then Install app.",
+        "Open PeerVia from your home screen and tap Turn on to get notifications.",
+      ],
+    },
     {
       target: "guru",
      title: "Questions? Ask us.",

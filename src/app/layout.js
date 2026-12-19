@@ -4,6 +4,7 @@ import Footer from "@/Components/Footer";
 import PageViewTracker from "@/Components/PageViewTracker";
 import GlobalContactWidget from "@/Components/GlobalContactWidget";
 import AutoPushPrompt from "@/Components/AutoPushPrompt";
+import InstallPrompt from "@/Components/InstallPrompt";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -105,6 +106,7 @@ export default function RootLayout({ children }) {
         <Footer />
         <GlobalContactWidget />
         <AutoPushPrompt />
+        <InstallPrompt />
       </body>
     </html>
   );
