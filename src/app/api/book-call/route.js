@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { renderEmail, paragraph, quoteBox, escapeHtml } from "@/lib/emailShell";
 import { createParentRequest, calcAge } from "@/lib/parentalConsent";
+import { sendPush } from "@/lib/push";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -234,6 +235,12 @@ export async function POST(request) {
   } catch (err) {
     return Response.json({ error: "Failed to send email: " + err.message }, { status: 500 });
   }
+await sendPush(mentor.user_id, "callRequests", {
+  title: "New call request",
+  body: message || "A student wants to book a call with you.",
+  url: "/mentor-account/dashboard#call-requests",
+  tag: "call-request",
+});
 
   // Record the request so analytics and the mentor's session count stay accurate
   await supabaseAdmin.from("call_requests").insert({

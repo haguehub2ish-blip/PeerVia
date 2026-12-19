@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { renderEmail, paragraph, quoteBox, escapeHtml } from "@/lib/emailShell";
 import { calcAge } from "@/lib/parentalConsent";
+import { sendPush } from "@/lib/push";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -169,6 +170,12 @@ export async function POST(request) {
     Date.now() - new Date(lastMessage.created_at).getTime() < EMAIL_EVERY_MINUTES * 60 * 1000;
 
   if (!recentlyNotified) {
+    await sendPush(mentor.user_id, "newMessages", {
+  title: `New message from ${studentFirstName || "a student"}`,
+  body: text,
+  url: "/mentor-account/dashboard#messages",
+  tag: `chat-${user.id}`,
+});
     try {
       const { data: mentorUser } = await supabaseAdmin.auth.admin.getUserById(mentor.user_id);
       const mentorEmail = mentorUser?.user?.email;

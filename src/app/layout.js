@@ -3,6 +3,7 @@ import "./globals.css";
 import Footer from "@/Components/Footer";
 import PageViewTracker from "@/Components/PageViewTracker";
 import GlobalContactWidget from "@/Components/GlobalContactWidget";
+import AutoPushPrompt from "@/Components/AutoPushPrompt";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,6 +34,14 @@ export const metadata = {
   description:
     "PeerVia connects high school students with real university students for free, honest guidance on courses, universities and student life.",
   applicationName: "PeerVia",
+    appleWebApp: {
+    capable: true,
+    title: "PeerVia",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/apple-icon.png",
+  },
   openGraph: {
     siteName: "PeerVia",
     type: "website",
@@ -49,6 +58,12 @@ export const metadata = {
       "Free, honest guidance from real university students on courses, universities and student life.",
     images: ["/logo.png"],
   },
+};
+
+export const viewport = {
+  themeColor: "#ffffff",
+  width: "device-width",
+  initialScale: 1,
 };
 
 // Tells Google that "PeerVia" is the name of this site and organisation.
@@ -89,6 +104,7 @@ export default function RootLayout({ children }) {
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer />
         <GlobalContactWidget />
+        <AutoPushPrompt />
       </body>
     </html>
   );

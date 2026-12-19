@@ -9,6 +9,7 @@ import { courseGuides, allUniversityNames } from "@/data/courseGuides"
 import { getSubjectStyle, getFlag, getLanguageStyle } from "@/data/mentors";
 import MentorMatch from "@/Components/MentorMatch";
 import SavedMentors from "@/Components/SavedMentors";
+import PushSettings from "@/Components/PushSettings";
 
 const sections = [
   { id: "account", label: "Account" },
@@ -31,6 +32,7 @@ export default function Settings() {
   const [selectedCountries, setSelectedCountries] = useState([]);
   const [notifyOwnQuestions, setNotifyOwnQuestions] = useState(true);
   const [notifyAnnouncements, setNotifyAnnouncements] = useState(true);
+  const [pushPrefs, setPushPrefs] = useState({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [prefsLoading, setPrefsLoading] = useState(true);
@@ -54,6 +56,7 @@ export default function Settings() {
           });
       }
 
+      setPushPrefs(currentUser?.user_metadata?.pushPreferences || {});
       const prefs = currentUser?.user_metadata?.emailPreferences;
       if (prefs) {
         setSelectedFields(prefs.fields || []);
@@ -225,6 +228,7 @@ export default function Settings() {
           countries: selectedCountries,
           announcements: notifyAnnouncements,
           notifyOwnQuestions,
+                  pushPreferences: pushPrefs,
         },
       },
     });
@@ -470,6 +474,11 @@ export default function Settings() {
                   </div>
                 )}
 
+<PushSettings
+  isMentor={user?.user_metadata?.role === "mentor"}
+  prefs={pushPrefs}
+  onChange={setPushPrefs}
+/>
                 <div className="flex items-center gap-3 mt-6">
                   <button
                     onClick={handleSavePreferences}

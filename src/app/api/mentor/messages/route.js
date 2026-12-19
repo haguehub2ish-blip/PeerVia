@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { supabaseAdmin } from "@/lib/adminAuth";
 import { renderEmail, paragraph, quoteBox, escapeHtml } from "@/lib/emailShell";
+import { sendPush } from "@/lib/push";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -134,6 +135,12 @@ export async function POST(request) {
     Date.now() - new Date(lastMessage.created_at).getTime() < EMAIL_EVERY_MINUTES * 60 * 1000;
 
   if (!recentlyNotified) {
+    await sendPush(studentId, "mentorReplies", {
+  title: `${mentor.name.split(" ")[0]} replied to your message`,
+  body: text,
+  url: `/mentors/${mentor.id}`,
+  tag: `chat-${mentor.id}`,
+});
     try {
       const { data: studentUser } = await supabaseAdmin.auth.admin.getUserById(studentId);
       const studentEmail = studentUser?.user?.email;

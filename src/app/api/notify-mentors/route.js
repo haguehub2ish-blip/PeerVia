@@ -7,6 +7,7 @@ import {
   getFieldGroups,
   parseKeywords,
 } from "@/lib/filterDefaults";
+import { sendPush } from "@/lib/push";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -120,6 +121,14 @@ export async function POST(request) {
     try {
       const { data: mentorUser } = await supabaseAdmin.auth.admin.getUserById(m.user_id);
       const mentorAccount = mentorUser?.user;
+      if (mentorAccount) {
+  await sendPush(m.user_id, "communityQuestions", {
+    title: fieldLabel ? `New ${fieldLabel} question` : "New community question",
+    body: shortQuestion,
+    url: "/mentor-account/dashboard",
+    tag: "community-question",
+  }, mentorAccount);
+}
       if (!mentorAccount?.email) continue;
 
       // On by default: only skipped if the mentor switched it off in their dashboard

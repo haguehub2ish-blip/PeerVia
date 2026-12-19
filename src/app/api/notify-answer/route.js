@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { renderEmail, paragraph, quoteBox, escapeHtml } from "@/lib/emailShell";
+import { sendPush } from "@/lib/push";
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -195,12 +196,22 @@ export async function POST(request) {
 
   const sendResults = [];
   const notifiedEmails = new Set();
+  const pushedIds = new Set();
 
   // Notify the original asker, unless they've turned this off in Settings
   if (askerUserId) {
     const { data: askerData, error: askerError } = await supabaseAdmin.auth.admin.getUserById(askerUserId);
     const notifyOwnQuestions = askerData?.user?.user_metadata?.emailPreferences?.notifyOwnQuestions ?? true;
 
+    if (!askerError && askerData?.user) {
+  pushedIds.add(askerUserId);
+  await sendPush(askerUserId, "ownAnswers", {
+    title: "A mentor answered your question",
+    body: `${mentorName}: ${answer}`,
+    url: ctaUrl,
+    tag: "answer-own",
+  }, askerData.user);
+}
     if (!askerError && askerData?.user?.email && notifyOwnQuestions) {
       try {
         await resend.emails.send({
@@ -234,6 +245,15 @@ export async function POST(request) {
 
   for (const u of matchedUsers) {
     if (notifiedEmails.has(u.email?.toLowerCase())) continue; // don't double-email the asker
+    if (!pushedIds.has(u.id)) {
+  pushedIds.add(u.id);
+  await sendPush(u.id, "matchingAnswers", {
+    title: `A ${withField}question was answered`,
+    body: `${mentorName}: ${answer}`,
+    url: ctaUrl,
+    tag: "answer-match",
+  }, u);
+}
     try {
       await resend.emails.send({
         from: "PeerVia <info@peervia.org>",
