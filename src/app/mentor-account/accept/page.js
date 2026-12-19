@@ -5,12 +5,14 @@ import { supabase } from "@/lib/supabase";
 
 export default function MentorAcceptInvite() {
   const [tokenHash, setTokenHash] = useState(undefined);
+    const [linkType, setLinkType] = useState("invite");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setTokenHash(params.get("token_hash"));
+        setLinkType(params.get("type") === "recovery" ? "recovery" : "invite");
   }, []);
 
   async function handleAccept() {
@@ -19,7 +21,7 @@ export default function MentorAcceptInvite() {
 
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: "invite",
+           type: linkType,
     });
 
     if (error) {
