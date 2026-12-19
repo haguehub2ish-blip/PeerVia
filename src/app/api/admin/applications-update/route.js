@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { renderEmail, paragraph, escapeHtml } from "@/lib/emailShell";
+import { createSetupLink } from "@/lib/mentorInvite";
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -182,13 +183,15 @@ export async function POST(request) {
     let newUserId;
     let isExistingUser = false;
 
-    const { data: inviteData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-      application.email,
-      {
-        data: { name: fullName, role: "mentor", personal_email: application.backup_email || "" },
-        redirectTo: `${siteUrl}/mentor-account/set-password`,
-      }
-    );
+    const invite = await createSetupLink(supabaseAdmin, {
+      email: application.email,
+      siteUrl,
+      type: "invite",
+      userData: { name: fullName, role: "mentor", personal_email: application.backup_email || "" },
+    });
+    let setupUrl = invite.url;
+    const invitedUser = invite.user;
+    const inviteError = invite.error;
 
     if (inviteError) {
       // If the email is already registered, upgrade their existing account instead
@@ -226,12 +229,25 @@ export async function POST(request) {
         }
 
         newUserId = existingUser.id;
-        isExistingUser = true;
+        if (existingUser.last_sign_in_at) {
+          isExistingUser = true;
+        } else {
+          // They have an account but never signed in, so they have no password yet
+          const retry = await createSetupLink(supabaseAdmin, {
+            email: application.email,
+            siteUrl,
+            type: "recovery",
+          });
+          if (retry.error) {
+            return Response.json({ error: retry.error.message }, { status: 500 });
+          }
+          setupUrl = retry.url;
+        }
       } else {
         return Response.json({ error: inviteError.message }, { status: 500 });
       }
     } else {
-      newUserId = inviteData.user.id;
+      newUserId = invitedUser.id;
     }
 
     const applicantLanguages = application.languages
@@ -257,7 +273,7 @@ export async function POST(request) {
         bachelor_degree: application.bachelor_degree || null,
         master_degree: application.master_degree || null,
         sessions: 0,
-        activated: true,
+        activated: false,
         answers: 0,
         rating: 0,
         available: true,
@@ -266,6 +282,32 @@ export async function POST(request) {
 
    if (insertError) {
       return Response.json({ error: insertError.message }, { status: 500 });
+    }
+
+    if (!isExistingUser) {
+      try {
+        const { Resend } = await import("resend");
+        const resend = new Resend(process.env.RESEND_API_KEY);
+        await resend.emails.send({
+          from: "PeerVia <info@peervia.org>",
+          replyTo: "info@peervia.org",
+          to: application.email,
+          subject: "Set up your PeerVia mentor account",
+          html: renderEmail({
+            siteUrl,
+            preheader: "Set up your PeerVia mentor account.",
+            heading: "Set up your mentor account.",
+            greeting: `Hi ${escapeHtml(application.first_name || "there")},`,
+            bodyHtml: paragraph(
+              "Your PeerVia mentor application was approved. Click the button below to choose a password and activate your account."
+            ),
+            ctaLabel: "Set my password",
+            ctaUrl: setupUrl,
+          }),
+        });
+      } catch (emailErr) {
+        console.error("Failed to send set-up email:", emailErr);
+      }
     }
 
     if (isExistingUser) {

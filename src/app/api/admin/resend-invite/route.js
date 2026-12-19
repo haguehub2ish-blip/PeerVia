@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { renderEmail, paragraph, escapeHtml } from "@/lib/emailShell";
+import { createSetupLink } from "@/lib/mentorInvite";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -50,60 +51,49 @@ export async function POST(request) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
   const fullName = `${application.first_name} ${application.last_name}`;
 
-  const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-    application.email,
-    {
-      data: { name: fullName, role: "mentor", personal_email: application.backup_email || "" },
-      redirectTo: `${siteUrl}/mentor-account/set-password`,
-    }
-  );
-
-  if (inviteError) {
-    const msg = inviteError.message?.toLowerCase() || "";
-    if (msg.includes("already been registered") || msg.includes("already registered")) {
-      return Response.json(
-        { error: "This person has already activated their account, so there is nothing to resend. They can log in, or use Forgot password on the login page." },
-        { status: 400 }
-      );
-    }
-    return Response.json({ error: inviteError.message }, { status: 500 });
+    const { url: setupUrl, error: linkError } = await createSetupLink(supabaseAdmin, {
+    email: application.email,
+    siteUrl,
+    type: "recovery",
+  });
+  if (linkError) {
+    return Response.json({ error: linkError.message }, { status: 500 });
   }
 
-  // Also send a set-up link to the backup email (if there is one)
+  const html = renderEmail({
+    siteUrl,
+    preheader: "Set up your PeerVia mentor account.",
+    heading: "Set up your mentor account.",
+    greeting: `Hi ${escapeHtml(application.first_name || "there")},`,
+    bodyHtml: paragraph(
+      "Your PeerVia mentor application was approved. Click the button below to choose a password and activate your account."
+    ),
+    ctaLabel: "Set my password",
+    ctaUrl: setupUrl,
+  });
+
+  const { error: sendError } = await resend.emails.send({
+    from: "PeerVia <info@peervia.org>",
+    to: application.email,
+    subject: "Set up your PeerVia mentor account",
+    html,
+  });
+  if (sendError) {
+    return Response.json({ error: sendError.message }, { status: 500 });
+  }
+
+  // Also send the same link to the backup email (if there is one)
   let backupSentTo = null;
   const backup = (application.backup_email || "").trim();
-
   if (backup && backup.toLowerCase() !== application.email.toLowerCase()) {
-    try {
-      const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
-        type: "recovery",
-        email: application.email,
-        options: { redirectTo: `${siteUrl}/mentor-account/set-password` },
-      });
-      const link = linkData?.properties?.action_link;
-      if (linkError || !link) throw new Error(linkError?.message || "Could not generate a set-up link");
-
-      const { error: sendError } = await resend.emails.send({
-        from: "PeerVia <info@peervia.org>",
-        to: backup,
-        subject: "Set up your PeerVia mentor account",
-        html: renderEmail({
-          siteUrl,
-          preheader: "Set up your PeerVia mentor account.",
-          heading: "Set up your mentor account.",
-          greeting: `Hi ${escapeHtml(application.first_name || "there")},`,
-          bodyHtml: paragraph(
-            "Your PeerVia mentor application was approved. Click the button below to choose a password and activate your account."
-          ),
-          ctaLabel: "Set my password",
-          ctaUrl: link,
-        }),
-      });
-      if (sendError) throw new Error(sendError.message);
-      backupSentTo = backup;
-    } catch (err) {
-      console.error("Backup invite failed:", err);
-    }
+    const { error: backupError } = await resend.emails.send({
+      from: "PeerVia <info@peervia.org>",
+      to: backup,
+      subject: "Set up your PeerVia mentor account",
+      html,
+    });
+    if (backupError) console.error("Backup invite failed:", backupError);
+    else backupSentTo = backup;
   }
 
   return Response.json({ success: true, backupSentTo, hadBackup: !!backup });

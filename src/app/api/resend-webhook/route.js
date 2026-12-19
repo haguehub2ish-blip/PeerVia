@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { renderEmail, paragraph, escapeHtml } from "@/lib/emailShell";
+import { createSetupLink } from "@/lib/mentorInvite";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -110,12 +111,11 @@ export async function POST(request) {
 
         // 2) If copying failed (e.g. email was sent by Supabase Auth), build a fresh set-up link
         if (!html) {
-          const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
-            type: "recovery",
+          const { url: link, error: linkError } = await createSetupLink(supabaseAdmin, {
             email: address,
-            options: { redirectTo: `${siteUrl}/mentor-account/set-password` },
+            siteUrl,
+            type: "recovery",
           });
-          const link = linkData?.properties?.action_link;
           if (linkError || !link) {
             throw new Error(linkError?.message || "Could not generate a set-up link");
           }
