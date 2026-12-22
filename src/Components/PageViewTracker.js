@@ -49,6 +49,8 @@ export default function PageViewTracker() {
     (async () => {
       try {
         const session = getSession();
+                const isApp =
+          window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
         const { data } = await supabase.auth.getSession();
         const token = data?.session?.access_token;
 
@@ -70,6 +72,7 @@ export default function PageViewTracker() {
             sessionId: session.id,
             referrer,
             utmSource,
+                        isApp,
           }),
         });
       } catch {

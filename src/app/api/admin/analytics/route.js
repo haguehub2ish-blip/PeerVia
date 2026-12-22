@@ -188,7 +188,7 @@ function normalizePath(p) {
 
 const VIEW_COLS_BASIC = "path, user_id, visitor_id, created_at";
 const VIEW_COLS_RICH =
-  "path, user_id, visitor_id, created_at, session_id, referrer, utm_source, device, browser, os, country";
+  "path, user_id, visitor_id, created_at, session_id, referrer, utm_source, device, browser, os, country, is_app";
 const SESSION_GAP_MS = 30 * 60 * 1000;
 
 const SOURCE_RULES = [
@@ -377,6 +377,7 @@ export async function GET(request) {
           () => fetchTable("call_requests", "created_at, student_id, student_email, mentor_id, source"),
           []
         ),
+                safe("push_subscriptions", () => fetchTable("push_subscriptions", "user_id"), []),
       ]);
 
       return { warnings, results };
@@ -400,6 +401,7 @@ export async function GET(request) {
       calendarTotal,
       calendarUpcoming,
       callRequests,
+            pushRows,
     ] = results;
 
     // ---------- Period ----------
@@ -457,6 +459,7 @@ export async function GET(request) {
           comments: 0,
           reviews: 0,
           callRequests: 0,
+                    appVisitors: 0,
         },
       ])
     );
@@ -649,6 +652,7 @@ export async function GET(request) {
         browser: v.browser || null,
         os: v.os || null,
         country: v.country || null,
+                isApp: Boolean(v.is_app),
       }))
       // Audience filter: signed in = views made while logged in, signed out = views made while logged out
       .filter((v) => audience === "all" || (audience === "in" ? v.loggedIn : !v.loggedIn));
@@ -814,6 +818,40 @@ export async function GET(request) {
       ],
     };
 
+        // ---------- App usage ----------
+    const appViews = periodViews.filter((v) => v.isApp);
+    const appVisitorSet = new Set(appViews.map((v) => v.vid));
+    const prevAppVisitors = new Set(prevViews.filter((v) => v.isApp).map((v) => v.vid));
+    const appSessionIds = new Set(appViews.map((v) => v.sid));
+    const appVisitorsByDay = new Map();
+    const appDaysByVisitor = new Map();
+    const appFirstSeen = new Map();
+    appViews.forEach((v) => {
+      if (!appVisitorsByDay.has(v.day)) appVisitorsByDay.set(v.day, new Set());
+      appVisitorsByDay.get(v.day).add(v.vid);
+      if (!appDaysByVisitor.has(v.vid)) appDaysByVisitor.set(v.vid, new Set());
+      appDaysByVisitor.get(v.vid).add(v.day);
+      if (!appFirstSeen.has(v.vid)) appFirstSeen.set(v.vid, v);
+    });
+    keys.forEach((k) => {
+      daily[k].appVisitors = appVisitorsByDay.get(k)?.size || 0;
+    });
+    const pushUserSet = new Set(pushRows.map((r) => r.user_id).filter(Boolean));
+    const appStats = {
+      visitors: appVisitorSet.size,
+      prevVisitors: lifetime ? null : prevAppVisitors.size,
+      today: appVisitorsByDay.get(todayKey)?.size || 0,
+      views: appViews.length,
+      sessions: appSessionIds.size,
+      pctOfVisitors: totalVisitors ? Math.round((appVisitorSet.size / totalVisitors) * 100) : null,
+      pctOfSessions: sessionList.length ? Math.round((appSessionIds.size / sessionList.length) * 100) : null,
+      returning: [...appDaysByVisitor.values()].filter((d) => d.size >= 2).length,
+      systems: tally([...appFirstSeen.values()], (v) => v.os),
+      pushDevices: pushRows.length,
+      pushUsers: pushUserSet.size,
+      pushUsersPct: users.length ? Math.round((pushUserSet.size / users.length) * 100) : null,
+    };
+
     // ---------- Call requests ----------
     callRequests.forEach((cr) => bump("callRequests", cr.created_at));
     const callsPeriod = countIn(callRequests);
@@ -854,6 +892,7 @@ export async function GET(request) {
         warnings,
         daily: keys.map((k) => ({ day: k, ...daily[k] })),
         traffic: trafficStats,
+                app: appStats,
         users: usersStats,
         students: studentsStats,
         mentors: mentorsStats,

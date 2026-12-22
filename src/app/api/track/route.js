@@ -93,6 +93,7 @@ export async function POST(request) {
       browser,
       os,
       country,
+            is_app: body.isApp === true,
     });
 
     if (error) {

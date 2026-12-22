@@ -262,6 +262,7 @@ export default function AdminAnalytics() {
   }, [days, audience, loadStats]);
 
   const t = stats?.traffic;
+    const ap = stats?.app;
   const u = stats?.users;
   const s = stats?.students;
   const m = stats?.mentors;
@@ -410,7 +411,12 @@ export default function AdminAnalytics() {
                   delta={{ current: a.newInPeriod, previous: a.newPrev }}
                   days={period}
                 />
-                <StatCard label="Total users" value={fmt(u.total)} />
+                                <StatCard
+                  label="App users"
+                  value={fmt(ap?.visitors ?? 0)}
+                  delta={{ current: ap?.visitors ?? 0, previous: ap?.prevVisitors ?? null }}
+                  days={period}
+                />
                 <StatCard label="Live mentors" value={fmt(m.total)} sub={`${fmt(m.available)} open for booking`} />
                 <StatCard
                   label="Pending applications"
@@ -526,6 +532,44 @@ export default function AdminAnalytics() {
                 </Panel>
               </div>
             </Section>
+
+                        {/* ---------------- App ---------------- */}
+            {ap && (
+              <Section
+                title="App"
+                hint={`People using PeerVia as the installed app, ${rangeLabel}. Counted when they open it from their home screen.${audienceNote}`}
+              >
+                <div className={`${grid(4)} mb-4`}>
+                  <StatCard
+                    label="App users"
+                    value={fmt(ap.visitors)}
+                    delta={{ current: ap.visitors, previous: ap.prevVisitors }}
+                    days={period}
+                    sub={`${fmtPct(ap.pctOfVisitors)} of all visitors`}
+                  />
+                  <StatCard label="App users today" value={fmt(ap.today)} sub={`${fmt(ap.views)} page views in the app`} />
+                  <StatCard label="App sessions" value={fmt(ap.sessions)} sub={`${fmtPct(ap.pctOfSessions)} of all sessions`} />
+                  <StatCard label="Returning app users" value={fmt(ap.returning)} sub="Opened the app on 2+ different days" />
+                </div>
+                <div className={`${grid(4)} mb-4`}>
+                  <StatCard
+                    label="Notifications on"
+                    value={fmt(ap.pushUsers)}
+                    sub={`${fmt(ap.pushDevices)} devices · ${fmtPct(ap.pushUsersPct)} of users`}
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <BarChart
+                    title="App users per day"
+                    subtitle="People who opened the installed app that day"
+                    data={series("appVisitors")}
+                  />
+                  <Panel title="App users by system" subtitle="iPhone, Android or computer">
+                    <RankList items={ap.systems} empty="No app users yet." valueLabel="people" />
+                  </Panel>
+                </div>
+              </Section>
+            )}
 
             {/* ---------------- Users ---------------- */}
             <Section title="Users & sign-ups">

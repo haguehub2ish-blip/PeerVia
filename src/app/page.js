@@ -87,6 +87,8 @@ function MentorPhoto({ mentor, className = "" }) {
       <img
         src={mentor.photo_url}
         alt={mentor.name}
+        loading="lazy"
+        decoding="async"
         className={`object-cover ${className}`}
       />
     );
