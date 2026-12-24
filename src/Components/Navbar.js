@@ -183,10 +183,11 @@ export default function Navbar() {
           <span className="font-display text-xl text-ink">PeerVia</span>
         </a>
 
-        <nav className="order-last w-full flex justify-center gap-1 md:order-none md:w-auto">
+        <nav className="order-last w-full flex flex-wrap justify-center gap-1 md:order-none md:w-auto">
           <a href="/" className={linkClass("/")}>Home</a>
           <a href="/mentors" className={linkClass("/mentors")}>Mentors</a>
           <a href="/course-guides" className={linkClass("/course-guides")}>Course Guides</a>
+          <a href="/community" className={linkClass("/community")}>Community</a>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -209,7 +210,7 @@ export default function Navbar() {
             {pages.map((p) => (
               <a key={p.slug} href={`/p/${p.slug}`} className={mobileLinkClass(`/p/${p.slug}`)}>{p.title}</a>
             ))}
-            <a href="/community" className={mobileLinkClass("/community")}>Community</a>
+
             <a href="/about" className={mobileLinkClass("/about")}>About Us</a>
             <a href="/volunteer" className={mobileLinkClass("/volunteer")}>Volunteer</a>
             {userLoaded && (user?.user_metadata?.role === "mentor" ? (

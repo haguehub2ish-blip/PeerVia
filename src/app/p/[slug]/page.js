@@ -35,6 +35,13 @@ export default function CustomPage() {
           <>
             <h1 className="font-display text-4xl text-ink mb-3">{page.title}</h1>
             <p className="text-muted mb-10 whitespace-pre-line">{page.intro}</p>
+            {page.page_cards.length === 0 && (
+              <div className="bg-surface border border-border rounded-lg p-8 text-center">
+                <p className="text-3xl mb-3">🚧</p>
+                <h2 className="font-display text-xl text-ink mb-2">This page is under construction</h2>
+                <p className="text-muted text-sm">We're working on it. Check back soon!</p>
+              </div>
+            )}
             <div className="grid sm:grid-cols-2 gap-5">
               {page.page_cards.map((c) => (
                 <div key={c.id} className="bg-surface border border-border rounded-lg p-6">
