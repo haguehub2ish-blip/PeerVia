@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/Components/Navbar";
 import { supabase } from "@/lib/supabase";
+import BlockBuilder from "@/Components/PageBlocks";
 
 async function api(method, body) {
   try {
@@ -57,7 +58,7 @@ export default function AdminPages() {
 
   function openPage(p) {
     if (!canLeave()) return;
-    setForm(p ? { id: p.id, slug: p.slug, title: p.title, intro: p.intro, published: p.published, type: "page" } : { type: "page", published: false });
+        setForm(p ? { id: p.id, slug: p.slug, title: p.title, intro: p.intro, published: p.published, members_only: p.members_only, blocks: p.page_content?.blocks || [], type: "page" } : { type: "page", published: false, blocks: [] });
     setCard(null);
     setDirty(false);
     setMsg(null);
@@ -66,7 +67,7 @@ export default function AdminPages() {
   function openCard(c) {
     if (!canLeave()) return;
     // Discard any unsaved page edits too
-    if (dirty && current) setForm({ ...form, title: current.title, intro: current.intro, published: current.published });
+        if (dirty && current) setForm({ ...form, title: current.title, intro: current.intro, published: current.published, members_only: current.members_only, blocks: current.page_content?.blocks || [] });
     setCard(c ? { ...c, type: "card", benefits: c.page_card_benefits?.benefits } : { type: "card", page_id: form.id });
     setDirty(false);
     setMsg(null);
@@ -140,8 +141,13 @@ export default function AdminPages() {
                   <Field label="Intro text" hint="A short description under the title (optional)" rows={3} value={form.intro} onChange={(v) => editPage("intro", v)} />
                   <label className="flex gap-2 text-sm text-ink">
                     <input type="checkbox" checked={!!form.published} onChange={(e) => editPage("published", e.target.checked)} />
-                    Publish (visible to everyone)
+                    Publish (page goes live)
                   </label>
+                  <label className="flex gap-2 text-sm text-ink">
+                    <input type="checkbox" checked={!!form.members_only} onChange={(e) => editPage("members_only", e.target.checked)} />
+                    🔒 Only signed-in users can view this page
+                  </label>
+                  <BlockBuilder key={form.id || "new"} blocks={form.blocks} onChange={(v) => editPage("blocks", v)} />
                   <div className="flex gap-3 flex-wrap">
                     <button disabled={busy || !form.title?.trim()} onClick={() => save(form)} className={primary}>
                       {form.id ? "Save changes" : "Create page"}

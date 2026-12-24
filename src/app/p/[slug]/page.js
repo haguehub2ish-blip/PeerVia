@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Navbar from "@/Components/Navbar";
 import { supabase } from "@/lib/supabase";
+import { Block } from "@/Components/PageBlocks";
 
 export default function CustomPage() {
   const { slug } = useParams();
@@ -16,7 +17,7 @@ export default function CustomPage() {
       setMember(loggedIn);
       const { data } = await supabase
         .from("site_pages")
-        .select(loggedIn ? "*, page_cards(*, page_card_benefits(benefits))" : "*, page_cards(*)")
+                .select(loggedIn ? "*, page_content(blocks), page_cards(*, page_card_benefits(benefits))" : "*, page_content(blocks), page_cards(*)")
         .eq("slug", slug)
         .eq("published", true)
         .maybeSingle();
@@ -31,11 +32,25 @@ export default function CustomPage() {
       <main className="max-w-4xl mx-auto px-6 py-12">
         {page === undefined && <p className="text-muted text-sm">Loading...</p>}
         {page === null && <p className="text-muted text-sm">Page not found.</p>}
-        {page && (
+        {page && !member && page.members_only && (
+          <div className="bg-surface border border-border rounded-lg p-8 text-center">
+            <p className="text-3xl mb-3">🔒</p>
+            <h1 className="font-display text-2xl text-ink mb-2">Sign in to view this page</h1>
+            <p className="text-muted text-sm mb-5">Create a free PeerVia account or log in to continue.</p>
+            <div className="flex justify-center gap-3">
+              <a href="/login" className="border border-border text-ink text-sm px-4 py-2 rounded-lg">Log in</a>
+              <a href="/signup" className="bg-primary text-white text-sm px-4 py-2 rounded-lg">Sign up</a>
+            </div>
+          </div>
+        )}
+        {page && (member || !page.members_only) && (
           <>
             <h1 className="font-display text-4xl text-ink mb-3">{page.title}</h1>
             <p className="text-muted mb-10 whitespace-pre-line">{page.intro}</p>
-            {page.page_cards.length === 0 && (
+                        <div className="space-y-4 mb-8">
+              {page.page_content?.blocks?.map((b) => <Block key={b.id} b={b} />)}
+            </div>
+            {page.page_cards.length === 0 && !page.page_content?.blocks?.length && (
               <div className="bg-surface border border-border rounded-lg p-8 text-center">
                 <p className="text-3xl mb-3">🚧</p>
                 <h2 className="font-display text-xl text-ink mb-2">This page is under construction</h2>
