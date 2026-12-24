@@ -6,6 +6,12 @@ import { supabase } from "@/lib/supabase";
 
 const adminLinks = [
   {
+    href: "/admin/pages",
+    icon: "📄",
+    title: "Pages",
+    text: "Create pages like Partnerships and manage what's on them.",
+  },
+  {
     href: "/admin/applications",
     icon: "📋",
     title: "Mentor Applications",

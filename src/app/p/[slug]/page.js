@@ -1,0 +1,59 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Navbar from "@/Components/Navbar";
+import { supabase } from "@/lib/supabase";
+
+export default function CustomPage() {
+  const { slug } = useParams();
+  const [page, setPage] = useState(undefined);
+  const [member, setMember] = useState(false);
+
+  useEffect(() => {
+    async function load() {
+      const { data: auth } = await supabase.auth.getSession();
+      const loggedIn = !!auth?.session;
+      setMember(loggedIn);
+      const { data } = await supabase
+        .from("site_pages")
+        .select(loggedIn ? "*, page_cards(*, page_card_benefits(benefits))" : "*, page_cards(*)")
+        .eq("slug", slug)
+        .eq("published", true)
+        .maybeSingle();
+      setPage(data);
+    }
+    load();
+  }, [slug]);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <main className="max-w-4xl mx-auto px-6 py-12">
+        {page === undefined && <p className="text-muted text-sm">Loading...</p>}
+        {page === null && <p className="text-muted text-sm">Page not found.</p>}
+        {page && (
+          <>
+            <h1 className="font-display text-4xl text-ink mb-3">{page.title}</h1>
+            <p className="text-muted mb-10 whitespace-pre-line">{page.intro}</p>
+            <div className="grid sm:grid-cols-2 gap-5">
+              {page.page_cards.map((c) => (
+                <div key={c.id} className="bg-surface border border-border rounded-lg p-6">
+                  <h2 className="font-display text-xl text-ink mb-2">{c.title}</h2>
+                  <p className="text-muted text-sm mb-4 whitespace-pre-line">{c.description}</p>
+                  {member ? (
+                    <p className="text-ink text-sm whitespace-pre-line">{c.page_card_benefits?.benefits}</p>
+                  ) : (
+                    <a href="/signup" className="text-primary text-sm underline">Create an account to see the benefits</a>
+                  )}
+                  {c.link_url && (
+                    <a href={c.link_url} target="_blank" rel="noopener noreferrer" className="block mt-4 text-sm text-primary">Visit website →</a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
