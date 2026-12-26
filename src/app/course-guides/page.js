@@ -121,7 +121,7 @@ function CourseGuidesContent() {
             </p>
             <h1 className="font-display text-4xl text-ink mb-3">Course Guides</h1>
             <p className="text-muted max-w-xl leading-relaxed">
-              Real pathways into the fields students actually apply for, written by the people already on them.
+                                          Explore in-depth course insights to help you make a confident, informed choice about your studies.
             </p>
           </div>
 
@@ -198,7 +198,7 @@ function CourseGuidesContent() {
                   e.preventDefault();
                   toggleSelected(guide.id);
                 }}
-                className={`group rounded-2xl p-2 transition-colors duration-200 ${
+                className={`group flex flex-col rounded-2xl p-2 transition-colors duration-200 ${
                   selected.includes(guide.id)
                     ? "bg-primary/20 ring-2 ring-primary"
                     : compareMode && selected.length >= MAX_COMPARE
@@ -237,7 +237,7 @@ function CourseGuidesContent() {
                   )}
                 </div>
 
-                <div className="bg-surface rounded-xl -mt-4 relative px-4 pt-4 pb-4">
+                <div className="bg-surface rounded-xl -mt-4 relative px-4 pt-4 pb-4 flex-1 flex flex-col">
                   <h3 className="font-display text-lg text-ink leading-tight mb-1.5">
                     <span className="font-semibold">{guide.subject}</span>{" "}
                     <span className="text-muted font-normal">in {guide.countryLabel}</span>
@@ -247,7 +247,7 @@ function CourseGuidesContent() {
                     {guide.description}
                   </p>
 
-                  <div className="border-t border-border pt-2.5">
+                  <div className="mt-auto border-t border-border pt-2.5">
                     <span className="font-label text-[10px] uppercase tracking-[0.2em] text-ink/60 group-hover:text-primary transition-colors">
                       {compareMode
                         ? selected.includes(guide.id)

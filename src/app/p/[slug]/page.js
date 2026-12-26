@@ -60,6 +60,9 @@ export default function CustomPage() {
             <div className="grid sm:grid-cols-2 gap-5">
               {page.page_cards.map((c) => (
                 <div key={c.id} className="bg-surface border border-border rounded-lg p-6">
+                                    {c.logo_url && (
+                    <img src={c.logo_url} alt={`${c.title} logo`} className="h-20 w-full object-contain bg-white rounded-lg p-2 mb-4" />
+                  )}
                   <h2 className="font-display text-xl text-ink mb-2">{c.title}</h2>
                   <p className="text-muted text-sm mb-4 whitespace-pre-line">{c.description}</p>
                   {member ? (

@@ -25,7 +25,7 @@ export async function POST(request) {
     row = { title: b.title.trim(), slug, intro: b.intro || null, published: !!b.published, members_only: !!b.members_only };
   } else {
     if (b.link_url && !/^https?:\/\//i.test(b.link_url)) return fail("Links must start with https://");
-    row = { page_id: b.page_id, title: b.title.trim(), description: b.description || null, link_url: b.link_url || null };
+    row = { page_id: b.page_id, title: b.title.trim(), description: b.description || null, link_url: b.link_url || null, logo_url: b.logo_url || null };
   }
 
   const table = b.type === "page" ? "site_pages" : "page_cards";

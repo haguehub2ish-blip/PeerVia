@@ -171,6 +171,36 @@ export default function AdminPages() {
                   {card && (
                     <div className="border-2 border-primary rounded-lg p-4 space-y-3">
                       <p className="text-sm font-semibold text-primary">{card.id ? "✏️ Editing card" : "➕ Adding a new card"} on “{current?.title}”</p>
+                                           <div>
+                        <span className="block text-sm font-semibold text-ink">Logo</span>
+                        <span className="block text-xs text-muted mb-2">PNG, JPG or WebP, under 4 MB</span>
+                        {card.logo_url && (
+                          <div className="flex items-center gap-3 mb-2">
+                            <img src={card.logo_url} alt="Logo preview" className="h-16 max-w-40 object-contain bg-white rounded p-1" />
+                            <button type="button" onClick={() => editCard("logo_url", null)} className="text-red-600 text-sm">Remove logo</button>
+                          </div>
+                        )}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" className="text-sm"
+                          onChange={async (e) => {
+                            const file = e.target.files[0];
+                            if (!file) return;
+                            setBusy(true);
+                            try {
+                              const { data } = await supabase.auth.getSession();
+                              const body = new FormData();
+                              body.append("file", file);
+                              const res = await fetch("/api/admin/pages/upload", { method: "POST", headers: { Authorization: `Bearer ${data?.session?.access_token}` }, body });
+                              const out = await res.json();
+                              if (out.url) {
+                                setCard((c) => c && { ...c, logo_url: out.url });
+                                setDirty(true);
+                              } else fail(out.error || "Upload failed");
+                            } catch {
+                              fail("Upload failed. Use an image under 4 MB.");
+                            }
+                            setBusy(false);
+                          }} />
+                      </div>
                       <Field label="Name" value={card.title} onChange={(v) => editCard("title", v)} />
                       <Field label="Description" hint="🌍 Everyone can see this" rows={3} value={card.description} onChange={(v) => editCard("description", v)} />
                       <Field label="Benefits" hint="🔒 Only people with an account can see this" rows={3} value={card.benefits} onChange={(v) => editCard("benefits", v)} />
